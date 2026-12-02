@@ -17,10 +17,10 @@ const app=root+'/dist/app.js';writeFileSync(app,readFileSync(app,'utf8').replace
 const wrapper=addOntarioRoutes(addInternationalRoutes(readFileSync('cloudflare/public-site-worker.js','utf8'),JSON.parse(readFileSync('content/international-pages.json'))),JSON.parse(readFileSync('content/ontario-pages.json')));
 writeFileSync(root+'/inquiry/cloudflare/public-site-worker.js',wrapper);
 writeFileSync(root+'/inquiry-entry.js',"import nativeWorker from './staging-entry.js';\nimport {withInquiry} from './inquiry/cloudflare/inquiry-worker.js';\nimport {withPublicSite} from './inquiry/cloudflare/public-site-worker.js';\nexport default withPublicSite(withInquiry(nativeWorker));\n");
-applyPublicCopy(root+'/dist');
+applyPublicCopy(root+'/dist',{policyRelease:true});
 const css=root+'/dist/styles.css';writeFileSync(css,readFileSync(css,'utf8')+'\n.field select{min-width:0;max-width:100%}.field-hint{font-weight:400;font-size:.85rem}\n');
 await build({entryPoints:['lib/time-zones.js'],bundle:true,format:'iife',globalName:'AuxesisTimeZones',outfile:root+'/dist/time-zones.js'});
-for(const name of ['robots.txt','sitemap.xml']){let s=readFileSync(root+'/dist/'+name,'utf8').replaceAll('https://auxesis-education.pages.dev','https://auxedu.com');if(name==='robots.txt')s=s.replace('Disallow: /api/','Disallow: /api/\nDisallow: /portal/\nDisallow: /resources/');writeFileSync(root+'/dist/'+name,s);}
+for(const name of ['robots.txt','sitemap.xml']){let s=readFileSync(root+'/dist/'+name,'utf8').replaceAll('https://auxesis-education.pages.dev','https://auxedu.com');if(name==='robots.txt')s=s.replace('Disallow: /api/','Disallow: /api/\nDisallow: /portal/\nDisallow: /resources/');if(name==='sitemap.xml')s=s.replace('<url><loc>https://auxedu.com/privacy-consent/</loc></url>','');writeFileSync(root+'/dist/'+name,s);}
 await build({entryPoints:[root+'/inquiry-entry.js'],bundle:true,format:'esm',outfile:root+'/dist/_worker.js'});
 if(JSON.stringify(before)!==JSON.stringify(core()))throw Error('Native source was modified');
 mkdirSync('work/native-review-qa',{recursive:true});
