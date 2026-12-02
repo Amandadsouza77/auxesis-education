@@ -33,7 +33,7 @@ async function liveBody(path,base=origin){
  require(r.ok||r.status===404&&path==='/404.html','Live baseline fetch failed: '+path+' HTTP '+r.status);return Buffer.from(await r.arrayBuffer());
 }
 async function prepare(){
- const baseline=JSON.parse(readFileSync('content/pr23-production-baseline.json','utf8'));
+ const baseline=JSON.parse(readFileSync('content/policy-release-baseline.json','utf8'));
  require(process.env.GITHUB_REPOSITORY==='Amandadsouza77/auxesis-education'&&process.env.GITHUB_REF==='refs/heads/codex/cloudflare-backend-migration','Unexpected inquiry release branch');
  const live=await cf('/pages/projects/'+project),config=live.deployment_configs.production,v=config.env_vars;
  require(live.canonical_deployment?.deployment_trigger?.metadata?.commit_hash===baseline.productionCommit,'Live source changed; reconcile approved corrections before deploying');
@@ -64,12 +64,13 @@ async function prepare(){
  writeFileSync(resolve(root,'inquiry/lib/time-zones.js'),readFileSync('lib/time-zones.js'));
  writeFileSync(resolve(root,'inquiry/cloudflare/public-site-worker.js'),addOntarioRoutes(addInternationalRoutes(readFileSync('cloudflare/public-site-worker.js','utf8'),JSON.parse(readFileSync('content/international-pages.json','utf8'))),JSON.parse(readFileSync('content/ontario-pages.json','utf8'))));
  writeFileSync(resolve(root,'inquiry-entry.js'),"import nativeWorker from './staging-entry.js';\nimport {withInquiry} from './inquiry/cloudflare/inquiry-worker.js';\nimport {withPublicSite} from './inquiry/cloudflare/public-site-worker.js';\nexport default withPublicSite(withInquiry(nativeWorker));\n");
- applyPublicCopy(resolve(root,'dist'));
+ applyPublicCopy(resolve(root,'dist'),{policyRelease:true});
  const css=resolve(root,'dist/styles.css');writeFileSync(css,readFileSync(css,'utf8')+'\n.field select{min-width:0;max-width:100%}.field-hint{font-weight:400;font-size:.85rem}\n');
  await build({entryPoints:['lib/time-zones.js'],bundle:true,format:'iife',globalName:'AuxesisTimeZones',outfile:resolve(root,'dist/time-zones.js')});
  for(const name of ['robots.txt','sitemap.xml']){
   let text=readFileSync(resolve(root,'dist',name),'utf8').replaceAll(origin,'https://auxedu.com');
   if(name==='robots.txt')text=text.replace('Disallow: /api/','Disallow: /api/\nDisallow: /portal/\nDisallow: /resources/');
+  if(name==='sitemap.xml')text=text.replace('<url><loc>https://auxedu.com/privacy-consent/</loc></url>','');
   writeFileSync(resolve(root,'dist',name),text);
  }
  // Verify retained records and backup metadata without logging any personal information.

@@ -15,12 +15,16 @@ try{
   await page.setViewportSize({width,height:900});
   for(const route of routes){
    const response=await page.goto(origin+route.route,{waitUntil:'domcontentloaded',timeout:60000});assert(response.ok()||route.route==='/404.html'&&response.status()===404);
+   if(route.route==='/privacy-consent/') {
+    await page.waitForURL('**/tutoring-policies/#privacy-consent');
+    await page.locator('details#privacy-consent[open]').waitFor();
+   }
    await page.evaluate(()=>document.fonts.ready);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal overflow at '+width+route.route);
    assert.equal(await page.locator('a[href^="/portal"]').count(),0);
    assert.equal(await page.locator('main h1').count(),1);
    const broken=await page.evaluate(()=>[...document.querySelectorAll('a[href^="#"]')].map(a=>a.getAttribute('href')).filter(h=>h.length>1&&!document.getElementById(decodeURIComponent(h.slice(1)))));assert.deepEqual(broken,[],route.route+' broken anchors');
-   if(route.route!=='/404.html')assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://auxedu.com'+route.route);
+   if(route.route!=='/404.html')assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://auxedu.com'+(route.route==='/privacy-consent/'?'/tutoring-policies/':route.route));
   }
   console.log(`::notice::All ${routes.length} public routes: layout, headings, anchors, canonical metadata and absent portal links pass at ${width}px`);
  }

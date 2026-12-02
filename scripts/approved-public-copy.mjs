@@ -10,10 +10,11 @@ import {applyRecommendationsPresentation} from './recommendations-presentation.m
 import {applyPublicNavigation} from './public-navigation.mjs';
 import {applyPublicVisualSystem} from './public-visual-system.mjs';
 import {applyPublicCallouts} from './public-callouts.mjs';
+import {applyPolicyPreview} from './policy-preview.mjs';
 const edits=JSON.parse(readFileSync('content/approved-public-corrections.json'));
 const decode=s=>s.replace(/<[^>]+>/g,'').replaceAll('&amp;','&').replaceAll('&#x27;',"'").replaceAll('&#39;',"'").replaceAll('&quot;','"').replaceAll('&nbsp;',' ').replace(/\s+/g,' ').trim();
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-export function applyPublicCopy(root){
+export function applyPublicCopy(root,{policyPreview=false,policyRelease=false}={}){
  for(const [file,changes] of Object.entries(edits)){
   let html=readFileSync('content/approved-baseline/'+file,'utf8');
   for(const {before,after} of changes){let count=0;html=html.replace(/<(p|h1|h2|h3)\b([^>]*)>([\s\S]*?)<\/\1>/g,(all,tag,attrs,inner)=>{if(decode(inner)!==before)return all;count++;return '<'+tag+attrs+'>'+escape(after)+'</'+tag+'>';});if(count!==1)throw Error(file+': expected one copy match, found '+count+' for '+before.slice(0,75));}
@@ -53,6 +54,7 @@ export function applyPublicCopy(root){
  applyPublicLinkLabels(root,publicFiles);
  applyPublicNavigation(root,publicFiles);
  applyPublicCallouts(root);
+ if(policyPreview||policyRelease)applyPolicyPreview(root,publicFiles,{preview:!policyRelease});
  applyPublicVisualSystem(root,publicFiles);
 }
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url) && process.argv[2])applyPublicCopy(process.argv[2]);
